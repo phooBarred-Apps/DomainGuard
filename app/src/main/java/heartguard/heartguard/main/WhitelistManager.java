@@ -514,7 +514,12 @@ public class WhitelistManager {
         updateRulesFromRulesManager(context);
     }
 
+    java.util.concurrent.locks.Lock policyReadLock() { return lock.readLock(); }
+
     public void updateRulesFromRulesManager(Context context) {
+        RulesManager rm = RulesManager.getInstance(context);
+        java.util.concurrent.locks.Lock rulesRead = rm.policyReadLock();
+        rulesRead.lock();
         lock.writeLock().lock();
 
         try {
@@ -523,7 +528,6 @@ public class WhitelistManager {
             this.globalTiming = new HashMap<>();
             this.app_blocks = new HashMap<>();
 
-            RulesManager rm = RulesManager.getInstance(context);
             List<RuleAndPackage> ruleslist = rm.getCurrentRules(context);
 
             for (RuleAndPackage ruleandpackage : ruleslist) {
@@ -544,15 +548,18 @@ public class WhitelistManager {
             }
         } finally {
             lock.writeLock().unlock();
+            rulesRead.unlock();
         }
 
         updateAllPendingFlags(context);
     }
 
     public RuleAllowData isAllowed(Context context, String daddr, int uid) {
+        RulesManager manager = RulesManager.getInstance(context);
+        java.util.concurrent.locks.Lock rulesRead = manager.policyReadLock();
+        rulesRead.lock();
         lock.readLock().lock();
         try {
-            RulesManager manager = RulesManager.getInstance(context);
             if (manager.isFeatureEffectiveForUid(FeatureRule.FEATURE_NAME_LOCKDOWN, uid)) return null;
             long now = System.currentTimeMillis();
             return RuleDecision.resolve(app_specific_rules.get(uid), global_rules,
@@ -563,6 +570,7 @@ public class WhitelistManager {
                     });
         } finally {
             lock.readLock().unlock();
+            rulesRead.unlock();
         }
     }
 
@@ -589,20 +597,16 @@ public class WhitelistManager {
     }
 
     public RuleAllowData isPendingAllowed(Context context, String daddr, int uid) {
-        if (RulesManager.getInstance(context).isFeatureEffectiveForUid(FeatureRule.FEATURE_NAME_LOCKDOWN, uid)) return null;
-        if (getExplicitBlock(context, daddr, uid) != null)
-            return null;
+        RulesManager rm = RulesManager.getInstance(context);
+        java.util.concurrent.locks.Lock rulesRead = rm.policyReadLock();
+        rulesRead.lock();
         lock.readLock().lock();
-
-        List<String> alldnames = new LinkedList<>();
-        try (Cursor cursor = DatabaseHelper.getInstance(context).getAllQNames(daddr)) {
-            while (cursor.moveToNext()) {
-                alldnames.add(cursor.getString(0));
-            }
-        }
         try {
+            if (rm.isFeatureEffectiveForUid(FeatureRule.FEATURE_NAME_LOCKDOWN, uid)) return null;
+            if (getExplicitBlock(context, daddr, uid) != null) return null;
+            // Keep database reads inside the finally scope: failures must release both policy locks.
+            List<String> alldnames = getNames(context, daddr);
             // TODO: common code for both loops
-            RulesManager rm = RulesManager.getInstance(context);
             List<RuleAndPackage> rules = rm.getPendingRules();
             long now = System.currentTimeMillis();
             for (RuleAndPackage rule : globalTiming.values())
@@ -625,6 +629,7 @@ public class WhitelistManager {
             return null;
         } finally {
             lock.readLock().unlock();
+            rulesRead.unlock();
         }
     }
 

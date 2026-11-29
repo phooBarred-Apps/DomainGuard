@@ -16,7 +16,8 @@ NETWORK_TESTS = tuple(PREFIX + "AppPauseNetworkDeviceTest#" + name for name in (
     "nativeConnectionsStopAtTemporaryAllowExpiry", "nativeConnectionsStopAtGlobalPauseExpiry", "nativeStagedGlobalAllowUsesSharedExpiry", "nativeStagedGlobalPauseUsesSharedExpiry",
     "nativeHostnameEvidence", "nativeStartupWaitsForVpn", "nativeQueuedStopsKeepNewerStartsAlive", "nativeRoutingTransitionEnforcesBlock"))
 JAVA_TESTS = tuple(PREFIX + cls + "#" + name for cls, names in (
-    ("RulesRecoveryDeviceTest", ("recoverFromScreenPreservesRulesAndDeadlines", "existingRulesBlockReplacementAtomically", "enabledOnlyListCanRecover", "emptyBackupCallbackIsHeld")),
+    ("TimerIntegrityDeviceTest", ("loggingCannotHoldDatabaseWhileWaitingForRuleState", "hourAppAndTwoHourPendingAppOverlapTenMinuteGlobalPause", "simultaneousBoundariesAndEarlyResumePreserveIndependentTimers", "mixedRealTimersTrafficAndBackupKeepDatabaseIntact")),
+    ("RulesRecoveryDeviceTest", ("recoverFromScreenPreservesRulesAndDeadlines", "existingRulesBlockReplacementAtomically", "enabledOnlyListCanRecover", "emptyBackupCallbackIsHeld", "enabledOnlyBackupCallbackPreservesSavedRules")),
     ("NewAppDelayDeviceTest", ("assignsOnlyNewAppsAndPreservesOverrides", "protectsTemplateChangesAndCancellation",
         "missedInstallsRespectPendingOffDeadline", "pendingOverrideCannotBypassEnrollment", "dialogEnablesAndExplainsPendingOff")),
     ("GlobalPauseDeviceTest", ("globalAllowDialogExplainsIndependentWaits", "longerAppDelayExplainsGlobalWait", "longerAppDelayWarnsBeforeSaving", "overridesAndGlobalActionsRespectEffectiveDelays", "unknownDelaySettingExplainsAndProtectsChanges")),

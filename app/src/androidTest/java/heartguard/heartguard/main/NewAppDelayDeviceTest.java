@@ -153,8 +153,9 @@ public class NewAppDelayDeviceTest {
         assertTrue(device.wait(Until.hasObject(By.text(context.getString(R.string.new_app_delay_title))), 5000));
         assertFalse(device.findObject(By.res(context.getPackageName(), "rule_delay_inherit")).isChecked());
         device.findObject(By.res(context.getPackageName(), "rule_delay_inherit")).click();
-        device.waitForIdle();
-        if (!device.hasObject(By.res(context.getPackageName(), "rule_delay_input")))
+        assertTrue(device.wait(Until.hasObject(By.res(context.getPackageName(), "rule_delay_inherit").checked(true)), 5000));
+        // Enabling the setting expands the dialog. Wait for that layout before deciding it needs scrolling.
+        if (device.wait(Until.findObject(By.res(context.getPackageName(), "rule_delay_input")), 5000) == null)
             new androidx.test.uiautomator.UiScrollable(new androidx.test.uiautomator.UiSelector().scrollable(true))
                     .scrollIntoView(new androidx.test.uiautomator.UiSelector().resourceId(context.getPackageName() + ":id/rule_delay_input"));
         assertEquals("6", device.findObject(By.res(context.getPackageName(), "rule_delay_input")).getText());

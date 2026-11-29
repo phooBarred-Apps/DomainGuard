@@ -107,6 +107,12 @@ Unknown-app delay checks cover the default global timing, immediate opt-in,
 protected opt-out, named app confirmation, cancellation and restored deadlines.
 New-app delay checks cover existing-app preservation, automatic enrollment,
 protected template changes, raw-rule bypass prevention and the settings dialog.
+Timer integrity checks cover consistent policy/database lock ordering, overlapping
+app/global pauses, simultaneous deadlines, early resume, and concurrent traffic,
+Android backup callbacks and recovery snapshot reads. The switch-only backup
+regression verifies that turning protection on after rule loss cannot replace a
+saved rules snapshot. These emulator checks do not establish the cause of a
+previous physical-device database loss.
 When changing install enrollment, run `scripts/test-new-app-delay.ps1` on the
 disposable emulator to exercise real installs, stopped-process discovery, updates
 and reinstalls with a generated test APK.

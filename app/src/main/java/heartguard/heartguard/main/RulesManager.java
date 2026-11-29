@@ -290,6 +290,10 @@ public class RulesManager {
         return new RuleAndPackage(ruletext, context, apprule, sticky, packagename, blocked);
     }
 
+    // Cross-component lock order: rule state, whitelist state, then database.
+    // Traffic inserts hold this read lock so policy cannot change between resolving and saving a decision.
+    java.util.concurrent.locks.Lock policyReadLock() { return lock.readLock(); }
+
     // Give a copy of the current whitelist rules
     public List<RuleAndPackage> getCurrentRules(Context context) {
         lock.readLock().lock();

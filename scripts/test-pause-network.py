@@ -82,6 +82,10 @@ def main():
         parser.error('Select a DomainGuard device test class or method.')
     if not args.serial.startswith('emulator-'):
         parser.error('Use a disposable emulator.')
+    identity = subprocess.run([args.adb, '-s', args.serial, 'shell', 'id', '-u'],
+                              capture_output=True, text=True, timeout=15)
+    if identity.returncode != 0 or identity.stdout.strip() != '2000':
+        parser.error('Network probes require shell UID 2000. Run adb -s ' + args.serial + ' unroot first.')
     with TcpServer(('127.0.0.1', 0), TcpEcho) as tcp:
         port = tcp.server_address[1]
         with socketserver.ThreadingUDPServer(('127.0.0.1', port), UdpEcho) as udp, ExitStack() as stack:

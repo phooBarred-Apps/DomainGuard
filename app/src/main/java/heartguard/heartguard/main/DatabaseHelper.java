@@ -677,6 +677,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         // HeartGuard change - notify of whitelist changes
         boolean changed_whitelist = false;
 
+        // Rule activation takes the policy lock before the database lock. Logging must use the same order.
+        // Hold rule and whitelist locks through insertion so the lookup cannot race a policy refresh.
+        RulesManager manager = RulesManager.getInstance(context);
+        WhitelistManager wm = WhitelistManager.getInstance(context);
+        java.util.concurrent.locks.Lock rulesRead = manager.policyReadLock();
+        java.util.concurrent.locks.Lock whitelistRead = wm.policyReadLock();
+        rulesRead.lock();
+        whitelistRead.lock();
         lock.writeLock().lock();
         try {
             SQLiteDatabase db = this.getWritableDatabase();
@@ -706,7 +714,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     cv.put("dport", packet.dport);
 
                     // HeartGuard change - simple whitelist feature
-                    WhitelistManager wm = WhitelistManager.getInstance(context);
                     int pending = 0;
                     RuleAllowData result = wm.isPendingAllowed(context, dname == null ? packet.daddr : dname, packet.uid);
                     if (result != null && result.allowed > 0)
@@ -737,6 +744,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
         } finally {
             lock.writeLock().unlock();
+            whitelistRead.unlock();
+            rulesRead.unlock();
         }
 
         notifyAccessChanged();
