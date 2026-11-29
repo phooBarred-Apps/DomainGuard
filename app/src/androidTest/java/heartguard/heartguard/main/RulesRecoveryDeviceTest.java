@@ -111,6 +111,25 @@ public class RulesRecoveryDeviceTest {
         assertTrue(snapshot().isEmpty());
     }
 
+    // Test: Turning protection on after loss cannot overwrite the saved snapshot or reach cloud backup.
+    // Why: The user did exactly this before discovering the missing rules; a switch alone is not a backup.
+    @Test public void enabledOnlyBackupCallbackPreservesSavedRules() throws Exception {
+        File input = new File(context.getFilesDir(), "backup/rules.json");
+        File copy = new File(context.getNoBackupFilesDir(), "rules-recovery/rules.json");
+        assertFalse(input.exists()); assertFalse(copy.exists());
+        seeded = input; preserved = copy;
+        assertTrue(input.getParentFile().isDirectory() || input.getParentFile().mkdirs());
+        byte[] bytes = RulesBackup.encode(saved());
+        try (FileOutputStream output = new FileOutputStream(input)) { output.write(bytes); }
+        db.restoreRules(Collections.singletonList(new RulesBackup.Row("feature enabled", 1, 1, 1, 0, 0)));
+        class Agent extends SettingsBackupAgent { Agent() { attachBaseContext(context); } }
+        try { new Agent().onBackup(null, null, null); fail("Switch-only backup was not held"); }
+        catch (java.io.IOException expected) { assertTrue(expected.getMessage().contains("No saved rules")); }
+        assertArrayEquals(bytes, java.nio.file.Files.readAllBytes(input.toPath()));
+        assertArrayEquals(bytes, java.nio.file.Files.readAllBytes(copy.toPath()));
+        assertEquals("feature enabled", snapshot().get(0).text);
+    }
+
     private void barrier() throws Exception {
         CountDownLatch done = new CountDownLatch(1); rules.handler.post(done::countDown);
         assertTrue(done.await(10, TimeUnit.SECONDS));
